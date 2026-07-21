@@ -1,0 +1,2 @@
+# Replace DISCOVER_WEB_USER after inspecting the Apache process owner.
+* * * * * DISCOVER_WEB_USER cd /var/www/html/issabel-server-api && /usr/bin/php artisan schedule:run >> /dev/null 2>&1

@@ -1,0 +1,4 @@
+<?php
+namespace App\Http\Requests;
+use Illuminate\Foundation\Http\FormRequest;
+class DtmfCallbackRequest extends FormRequest { public function authorize(){return true;} protected function prepareForValidation(){$this->merge(['user_input'=>$this->input('user_input','1'),'can_retry'=>$this->input('can_retry',0)]);} public function rules(){return ['id'=>'required|string|max:100','phone_number'=>['required','string','regex:'.config('telephony.phone_pattern')],'audio_url'=>'required|url|max:2048|starts_with:https://','user_input'=>'required|digits:1','callback_extension'=>['nullable','regex:/^[0-9]{'.config('telephony.extension_min_length').','.config('telephony.extension_max_length').'}$/'],'success_audio_url'=>'nullable|url|max:2048|starts_with:https://','fallback_audio_url'=>'nullable|url|max:2048|starts_with:https://','can_retry'=>'required|integer|min:0|max:10'];} }

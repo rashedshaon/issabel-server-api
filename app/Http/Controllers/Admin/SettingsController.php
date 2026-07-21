@@ -1,0 +1,4 @@
+<?php
+namespace App\Http\Controllers\Admin;
+use App\Http\Controllers\Controller;use App\Models\Setting;use Illuminate\Http\Request;
+class SettingsController extends Controller { private $secretKeys=['ami_password','webhook_secret'];public function index($category='general'){if(!in_array($category,['general','telephony','audio','security'],true)){abort(404);}return view('admin.settings',['category'=>$category,'settings'=>Setting::where('category',$category)->get()->keyBy('key')]);}public function update(Request $request,$category){if(!in_array($category,['general','telephony','audio','security'],true)){abort(404);}foreach($request->except(['_token','_method']) as $key=>$value){if(!preg_match('/^[a-z0-9_]{2,120}$/',$key)){continue;}if(in_array($key,$this->secretKeys,true)&&$value===''){continue;}Setting::put($category,$key,is_array($value)?json_encode($value):$value,in_array($key,$this->secretKeys,true));}return back()->with('status','Settings saved.');} }

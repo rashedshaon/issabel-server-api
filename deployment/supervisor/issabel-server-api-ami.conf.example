@@ -1,0 +1,11 @@
+[program:issabel-server-api-ami]
+command=/usr/bin/php /var/www/html/issabel-server-api/artisan asterisk:listen
+directory=/var/www/html/issabel-server-api
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+user=DISCOVER_WEB_USER
+redirect_stderr=true
+stdout_logfile=/var/www/html/issabel-server-api/storage/logs/ami-listener.log
+stopwaitsecs=20

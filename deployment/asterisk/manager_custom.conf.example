@@ -1,0 +1,8 @@
+; Install only after backing up /etc/asterisk/manager_custom.conf.
+; AMI must remain bound/firewalled to loopback. Never expose TCP 5038 publicly.
+[issabel_server_api]
+secret = CHANGE_WITH_A_LONG_RANDOM_SECRET
+deny = 0.0.0.0/0.0.0.0
+permit = 127.0.0.1/255.255.255.255
+read = system,call,log,verbose,user,dtmf,reporting,cdr,dialplan
+write = call,user,dtmf,reporting,originate

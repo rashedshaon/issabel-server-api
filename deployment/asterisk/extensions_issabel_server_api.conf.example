@@ -1,0 +1,74 @@
+; Generated example. Inspect supported applications before installation.
+; Include this file from extensions_custom.conf; do not replace Issabel dialplan files.
+
+[issabel-api-outbound]
+exten => _X.,1,NoOp(Issabel Server API outbound ${API_REQUEST_UUID})
+ same => n,UserEvent(IssabelApiCallStarted,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:${SOURCE_EXTENSION},Duration:0,Result:started,RetryCount:0,ReceivedInput:)
+ ; Replace SIP with the verified local trunk/dial technology if required.
+ same => n,Dial(SIP/${EXTEN},${DESTINATION_ANSWER_TIMEOUT},g)
+ same => n,GotoIf($["${DIALSTATUS}" = "ANSWER"]?answered:failed)
+ same => n(answered),Return()
+ same => n(failed),UserEvent(IssabelApiCallFailed,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:${SOURCE_EXTENSION},Duration:${CDR(duration)},Result:${DIALSTATUS},RetryCount:0,ReceivedInput:)
+ same => n,Hangup()
+
+[issabel-api-internal]
+exten => _X.,1,NoOp(Call configured source extension ${EXTEN})
+ same => n,Dial(SIP/${EXTEN},${EXTENSION_ANSWER_TIMEOUT},g)
+ same => n,Return()
+
+; For a future non-legacy strategy, originate Channel Local/${SOURCE_EXTENSION}@issabel-api-internal/n
+; and send its answered side to Context issabel-api-extension-first, Exten s, Priority 1.
+[issabel-api-extension-first]
+exten => s,1,NoOp(Extension answered; now call destination ${API_REQUEST_UUID})
+ same => n,UserEvent(IssabelApiCallStarted,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:${SOURCE_EXTENSION},Duration:0,Result:started,RetryCount:0,ReceivedInput:)
+ same => n,UserEvent(IssabelApiCallAnswered,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:${SOURCE_EXTENSION},Duration:${CDR(duration)},Result:extension_answered,RetryCount:0,ReceivedInput:)
+ same => n,Dial(SIP/${PHONE_NUMBER},${DESTINATION_ANSWER_TIMEOUT},g)
+ same => n,GotoIf($["${DIALSTATUS}" = "ANSWER"]?complete:failed)
+ same => n(complete),UserEvent(IssabelApiCallCompleted,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:${SOURCE_EXTENSION},Duration:${CDR(duration)},Result:completed,RetryCount:0,ReceivedInput:)
+ same => n,Hangup()
+ same => n(failed),UserEvent(IssabelApiCallFailed,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:${SOURCE_EXTENSION},Duration:${CDR(duration)},Result:${DIALSTATUS},RetryCount:0,ReceivedInput:)
+ same => n,Hangup()
+
+[issabel-api-rvc]
+exten => s,1,NoOp(RVC playback ${API_REQUEST_UUID})
+ same => n,Answer()
+ same => n,UserEvent(IssabelApiCallAnswered,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:,Duration:0,Result:answered,RetryCount:0,ReceivedInput:)
+ same => n,UserEvent(IssabelApiAudioStarted,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:,Duration:0,Result:playing,RetryCount:0,ReceivedInput:)
+ same => n,Playback(${AUDIO_FILE})
+ same => n,GotoIf($["${PLAYBACKSTATUS}" = "SUCCESS"]?complete:failed)
+ same => n(complete),UserEvent(IssabelApiCallCompleted,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:,Duration:${CDR(duration)},Result:completed,RetryCount:0,ReceivedInput:)
+ same => n,Hangup()
+ same => n(failed),UserEvent(IssabelApiCallFailed,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:,Duration:${CDR(duration)},Result:playback_failed,RetryCount:0,ReceivedInput:)
+ same => n,Hangup()
+
+[issabel-api-dtmf]
+exten => s,1,NoOp(DTMF callback ${API_REQUEST_UUID})
+ same => n,Answer()
+ same => n,Set(RETRY_COUNT=0)
+ same => n,UserEvent(IssabelApiCallAnswered,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:${CALLBACK_EXTENSION},Duration:0,Result:answered,RetryCount:${RETRY_COUNT},ReceivedInput:)
+ same => n(read),UserEvent(IssabelApiAudioStarted,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:${CALLBACK_EXTENSION},Duration:0,Result:prompt,RetryCount:${RETRY_COUNT},ReceivedInput:)
+ same => n,Read(RECEIVED_INPUT,${AUDIO_FILE},1,,1,${INPUT_TIMEOUT})
+ same => n,GotoIf($["${RECEIVED_INPUT}" = ""]?noinput:haveinput)
+ same => n(haveinput),UserEvent(IssabelApiDtmfReceived,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:${CALLBACK_EXTENSION},Duration:${CDR(duration)},Result:input_received,RetryCount:${RETRY_COUNT},ReceivedInput:${RECEIVED_INPUT})
+ same => n,GotoIf($["${RECEIVED_INPUT}" = "${EXPECTED_INPUT}"]?matched:invalid)
+ same => n(matched),ExecIf($["${SUCCESS_AUDIO_FILE}" != ""]?Playback(${SUCCESS_AUDIO_FILE}))
+ same => n,GotoIf($["${CALLBACK_EXTENSION}" = ""]?complete:callback)
+ same => n(callback),UserEvent(IssabelApiCallbackStarted,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:${CALLBACK_EXTENSION},Duration:${CDR(duration)},Result:callback_ringing,RetryCount:${RETRY_COUNT},ReceivedInput:${RECEIVED_INPUT})
+ same => n,Dial(Local/${CALLBACK_EXTENSION}@issabel-api-callback/n,${DESTINATION_ANSWER_TIMEOUT},g)
+ same => n,GotoIf($["${DIALSTATUS}" = "ANSWER"]?callbackanswered:complete)
+ same => n(callbackanswered),UserEvent(IssabelApiCallbackAnswered,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:${CALLBACK_EXTENSION},Duration:${CDR(duration)},Result:answered,RetryCount:${RETRY_COUNT},ReceivedInput:${RECEIVED_INPUT})
+ same => n,Goto(complete)
+ same => n(invalid),ExecIf($["${FALLBACK_AUDIO_FILE}" != ""]?Playback(${FALLBACK_AUDIO_FILE}))
+ same => n,Set(RETRY_COUNT=$[${RETRY_COUNT} + 1])
+ same => n,GotoIf($[${RETRY_COUNT} <= ${MAX_RETRY}]?read:invaliddone)
+ same => n(invaliddone),UserEvent(IssabelApiCallCompleted,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:${CALLBACK_EXTENSION},Duration:${CDR(duration)},Result:invalid_input,RetryCount:${MAX_RETRY},ReceivedInput:${RECEIVED_INPUT})
+ same => n,Hangup()
+ same => n(noinput),UserEvent(IssabelApiCallCompleted,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:${CALLBACK_EXTENSION},Duration:${CDR(duration)},Result:no_input,RetryCount:${RETRY_COUNT},ReceivedInput:)
+ same => n,Hangup()
+ same => n(complete),UserEvent(IssabelApiCallCompleted,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:${CALLBACK_EXTENSION},Duration:${CDR(duration)},Result:completed,RetryCount:${RETRY_COUNT},ReceivedInput:${RECEIVED_INPUT})
+ same => n,Hangup()
+
+[issabel-api-callback]
+exten => _X.,1,NoOp(Callback extension ${EXTEN})
+ same => n,Dial(SIP/${EXTEN},${DESTINATION_ANSWER_TIMEOUT},g)
+ same => n,Return()

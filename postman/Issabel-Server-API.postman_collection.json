@@ -1,0 +1,64 @@
+{
+  "info": {
+    "_postman_id": "3a8fc658-e8f1-43f9-b149-issabelserverapi",
+    "name": "Issabel Server API",
+    "description": "Authenticated asynchronous call APIs. Create a token in the admin panel and set access_token in the environment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {"type":"bearer","bearer":[{"key":"token","value":"{{access_token}}","type":"string"}]},
+  "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Response is JSON', function () { pm.response.to.be.json; });","var json = pm.response.json();","pm.test('success field exists', function () { pm.expect(json).to.have.property('success'); });","if (json.data && json.data.request_uuid) { pm.environment.set('request_uuid', json.data.request_uuid); }"]}}],
+  "item": [
+    {
+      "name":"1. Click-to-call",
+      "request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"id\": \"{{click_to_call_id}}\",\n  \"extension\": \"101\",\n  \"phone_number\": \"01700000000\"\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/api/v1/calls/click-to-call","host":["{{base_url}}"],"path":["api","v1","calls","click-to-call"]},"description":"Queues an extension-first call. The extension must be active and have a caller-ID mapping."},
+      "event":[{"listen":"test","script":{"exec":["pm.test('Accepted', function () { pm.response.to.have.status(202); });","pm.test('Queued', function () { pm.expect(pm.response.json().data.status).to.eql('queued'); });","pm.environment.set('request_uuid', pm.response.json().data.request_uuid);"]}}]
+    },
+    {
+      "name":"2. RVC audio call",
+      "request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"id\": \"{{rvc_id}}\",\n  \"phone_number\": \"01700000000\",\n  \"audio_url\": \"https://example.com/audio/payment-reminder.mp3\"\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/api/v1/calls/rvc","host":["{{base_url}}"],"path":["api","v1","calls","rvc"]},"description":"Securely downloads, validates, converts, and plays audio after answer."},
+      "event":[{"listen":"test","script":{"exec":["pm.test('Accepted', function () { pm.response.to.have.status(202); });","pm.environment.set('request_uuid', pm.response.json().data.request_uuid);"]}}]
+    },
+    {
+      "name":"3. DTMF callback - all fields",
+      "request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"id\": \"{{dtmf_callback_id}}\",\n  \"phone_number\": \"01700000000\",\n  \"audio_url\": \"https://example.com/audio/press-one.mp3\",\n  \"user_input\": \"1\",\n  \"callback_extension\": \"101\",\n  \"success_audio_url\": \"https://example.com/audio/connecting.mp3\",\n  \"fallback_audio_url\": \"https://example.com/audio/invalid-input.mp3\",\n  \"can_retry\": 2\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/api/v1/calls/dtmf-callback","host":["{{base_url}}"],"path":["api","v1","calls","dtmf-callback"]},"description":"Prompts for one digit and can connect a configured callback extension."},
+      "event":[{"listen":"test","script":{"exec":["pm.test('Accepted', function () { pm.response.to.have.status(202); });","pm.environment.set('request_uuid', pm.response.json().data.request_uuid);"]}}]
+    },
+    {
+      "name":"4. DTMF callback - defaults",
+      "request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"id\": \"CSAT-DEFAULT-10001\",\n  \"phone_number\": \"01700000000\",\n  \"audio_url\": \"https://example.com/audio/press-one.mp3\"\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/api/v1/calls/dtmf-callback","host":["{{base_url}}"],"path":["api","v1","calls","dtmf-callback"]},"description":"Uses expected input 1, no callback extension, and zero retries."},
+      "event":[{"listen":"test","script":{"exec":["pm.test('Accepted', function () { pm.response.to.have.status(202); });"]}}]
+    },
+    {
+      "name":"5. Get call status by UUID",
+      "request":{"method":"GET","url":{"raw":"{{base_url}}/api/v1/calls/{{request_uuid}}","host":["{{base_url}}"],"path":["api","v1","calls","{{request_uuid}}"]},"description":"Returns the current status for a request owned by this API client."},
+      "event":[{"listen":"test","script":{"exec":["pm.test('Status retrieved', function () { pm.response.to.have.status(200); });","pm.test('UUID matches', function () { pm.expect(pm.response.json().data.request_uuid).to.eql(pm.environment.get('request_uuid')); });"]}}]
+    },
+    {
+      "name":"6. Get call status by external ID",
+      "request":{"method":"GET","url":{"raw":"{{base_url}}/api/v1/calls/external/click_to_call/{{click_to_call_id}}","host":["{{base_url}}"],"path":["api","v1","calls","external","click_to_call","{{click_to_call_id}}"]}},
+      "event":[{"listen":"test","script":{"exec":["pm.test('Status retrieved', function () { pm.response.to.have.status(200); });"]}}]
+    },
+    {
+      "name":"7. Unauthorized request example",
+      "auth":{"type":"noauth"},
+      "request":{"method":"GET","url":{"raw":"{{base_url}}/api/v1/calls/{{request_uuid}}","host":["{{base_url}}"],"path":["api","v1","calls","{{request_uuid}}"]}},
+      "event":[{"listen":"test","script":{"exec":["pm.test('Unauthorized', function () { pm.response.to.have.status(401); });","pm.test('Request failed safely', function () { pm.expect(pm.response.json().success).to.eql(false); });"]}}]
+    },
+    {
+      "name":"8. Invalid request example",
+      "request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"id\": \"INVALID-1\",\n  \"extension\": \"not-digits\",\n  \"phone_number\": \"invalid\"\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/api/v1/calls/click-to-call","host":["{{base_url}}"],"path":["api","v1","calls","click-to-call"]}},
+      "event":[{"listen":"test","script":{"exec":["pm.test('Validation failed', function () { pm.response.to.have.status(422); });","pm.test('Errors returned', function () { pm.expect(pm.response.json()).to.have.property('errors'); });"]}}]
+    },
+    {
+      "name":"9. Duplicate/idempotency example",
+      "request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"id\": \"{{click_to_call_id}}\",\n  \"extension\": \"101\",\n  \"phone_number\": \"01700000000\"\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/api/v1/calls/click-to-call","host":["{{base_url}}"],"path":["api","v1","calls","click-to-call"]}},
+      "event":[{"listen":"test","script":{"exec":["pm.test('Existing request returned', function () { pm.response.to.have.status(200); });","pm.test('Idempotent message', function () { pm.expect(pm.response.json().message).to.include('already exists'); });"]}}]
+    },
+    {
+      "name":"10. Health check",
+      "auth":{"type":"noauth"},
+      "request":{"method":"GET","url":{"raw":"{{base_url}}/health","host":["{{base_url}}"],"path":["health"]},"description":"Public endpoint intentionally exposes only basic status."},
+      "event":[{"listen":"test","script":{"exec":["pm.test('Healthy', function () { pm.response.to.have.status(200); });","pm.test('Basic response only', function () { pm.expect(pm.response.json().status).to.eql('ok'); });"]}}]
+    }
+  ]
+}

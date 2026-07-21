@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Services\Audio;
+
+use App\Models\AudioAsset;
+use App\Services\Network\UrlSecurityService;
+use GuzzleHttp\Client;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+
+class AudioDownloadService
+{
+    private $security; private $validator;
+    public function __construct(UrlSecurityService $security, AudioValidationService $validator) { $this->security=$security; $this->validator=$validator; }
+
+    public function download($url)
+    {
+        $client = new Client(['timeout'=>config('audio.download_timeout'),'connect_timeout'=>min(10,config('audio.download_timeout')),'http_errors'=>false,'verify'=>true]);
+        $current=$url; $max=(int)config('audio.max_download_mb')*1024*1024;
+        for($redirects=0;$redirects<=5;$redirects++) {
+            $this->security->assertAllowed($current, false, config('audio.allowed_domains'));
+            $response=$client->request('GET',$current,['allow_redirects'=>false,'headers'=>['Accept'=>'audio/*','User-Agent'=>'Issabel-Server-API/1.0']]);
+            $status=$response->getStatusCode();
+            if(in_array($status,[301,302,303,307,308],true)) { $location=$response->getHeaderLine('Location'); if(!$location){throw new InvalidArgumentException('Audio redirect has no location.');} $current=$this->absoluteUrl($current,$location); continue; }
+            if($status<200||$status>=300){throw new InvalidArgumentException('Audio download returned HTTP '.$status.'.');}
+            $declared=(int)$response->getHeaderLine('Content-Length'); if($declared>$max){throw new InvalidArgumentException('Audio download exceeds the maximum size.');}
+            $bytes=(string)$response->getBody(); if(strlen($bytes)>$max){throw new InvalidArgumentException('Audio download exceeds the maximum size.');}
+            $sha=hash('sha256',$bytes); $existing=AudioAsset::where('sha256',$sha)->where('status','ready')->first(); if($existing){$existing->update(['last_used_at'=>now()]);return $existing;}
+            $uuid=(string)Str::uuid(); $relative='telephony/source/'.$uuid.'.bin'; Storage::disk('local')->put($relative,$bytes); $path=Storage::disk('local')->path($relative);
+            try{$mime=$this->validator->validate($path,$current);}catch(\Throwable $e){Storage::disk('local')->delete($relative);throw $e;}
+            return AudioAsset::create(['uuid'=>$uuid,'source_url'=>$url,'sha256'=>$sha,'source_path'=>$relative,'mime_type'=>$mime,'size_bytes'=>strlen($bytes),'status'=>'downloaded','last_used_at'=>now()]);
+        }
+        throw new InvalidArgumentException('Too many audio redirects.');
+    }
+
+    private function absoluteUrl($base,$location){if(preg_match('#^https://#i',$location)){return $location;} $parts=parse_url($base); if(strpos($location,'//')===0){return 'https:'.$location;} return 'https://'.$parts['host'].(isset($parts['port'])?':'.$parts['port']:'').'/'.ltrim($location,'/');}
+}
