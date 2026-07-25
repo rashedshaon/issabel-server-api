@@ -284,6 +284,11 @@ supervisorctl status
 
 For systemd, create a service with `User=DISCOVERED_USER`, `WorkingDirectory=/var/www/html/issabel-server-api`, and `ExecStart=/usr/bin/php artisan queue:work database --queue=telephony,audio,webhooks,default --sleep=2 --tries=3 --timeout=300`; enable and start it only after review.
 
+Code deploy বা configuration change-এর পরে worker restart করতে হবে:
+php artisan queue:restart
+or
+systemctl restart issabel-server-api-worker
+
 ## 19. AMI Listener Setup
 
 The listener must be separate from queue workers. Review `deployment/supervisor/issabel-server-api-ami.conf.example`, replace the user, then:
@@ -296,6 +301,20 @@ supervisorctl status issabel-server-api-ami
 ```
 
 Systemd alternative: use the same working directory/user and `ExecStart=/usr/bin/php artisan asterisk:listen`, `Restart=always`, and `RestartSec=5`.
+
+Useful commands:
+
+```bash
+systemctl restart issabel-server-api-ami
+systemctl stop issabel-server-api-ami
+systemctl start issabel-server-api-ami
+systemctl status issabel-server-api-ami --no-pager -l
+journalctl -u issabel-server-api-ami -f
+
+Code বা .env change করলে:
+
+systemctl restart issabel-server-api-ami
+```
 
 ## 20. Laravel Scheduler Setup
 
@@ -326,6 +345,8 @@ Open `https://server.automationsbd.com:2025/issabel-server-api/admin`. Authentic
 ## 23. API Token Creation
 
 In **API clients & tokens**, create a client, set its IP/CIDR allow-list and per-minute limit, then generate a token. The raw `isa_...` token is displayed once. Only its SHA-256 hash and prefix are stored. Tokens can expire, be revoked, or replaced; last-used IP/time is recorded.
+
+`isa_9d5553f413876ec818cf0f12563e1c82e84651fce66d3d2b6ee344f8b3eff905`
 
 ## 24. Webhook Configuration
 
