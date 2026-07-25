@@ -42,7 +42,7 @@ class AppServiceProvider extends ServiceProvider
             if (!Schema::hasTable('settings')) { return; }
             foreach (Setting::whereIn('key', array_keys($map))->get() as $setting) {
                 list($configKey,$environmentKey)=$map[$setting->key];
-                if (getenv($environmentKey)!==false || array_key_exists($environmentKey,$_ENV) || array_key_exists($environmentKey,$_SERVER)) { continue; }
+                if (config('settings.environment_overrides.'.$environmentKey, false) || getenv($environmentKey)!==false || array_key_exists($environmentKey,$_ENV) || array_key_exists($environmentKey,$_SERVER)) { continue; }
                 $value=$setting->decoded_value;
                 if (in_array($value,['true','false'],true)) { $value=$value==='true'; }
                 elseif (is_string($value) && ctype_digit($value)) { $value=(int)$value; }
