@@ -25,8 +25,8 @@ class CallController extends Controller
         $mapping=$extension->callerIds->first();if(!$mapping){throw ValidationException::withMessages(['extension'=>['The extension has no active caller-ID mapping.']]);}
         return $this->accept($request,CallRequest::TYPE_CLICK,['extension'=>$extension->extension,'caller_id'=>$mapping->caller_id],ProcessClickToCallJob::class);
     }
-    public function rvc(RvcCallRequest $request){return $this->accept($request,CallRequest::TYPE_RVC,[],ProcessRvcCallJob::class);}
-    public function dtmf(DtmfCallbackRequest $request){if($request->filled('callback_extension')&&!Extension::where('extension',$request->input('callback_extension'))->where('is_active',true)->exists()){throw ValidationException::withMessages(['callback_extension'=>['The callback extension is not configured or active.']]);}return $this->accept($request,CallRequest::TYPE_DTMF,['expected_user_input'=>$request->input('user_input','1'),'callback_extension'=>$request->input('callback_extension'),'callback_status'=>'not_attempted','max_retry'=>(int)$request->input('can_retry',0)],ProcessDtmfCallbackJob::class);}
+    public function rvc(RvcCallRequest $request){return $this->accept($request,CallRequest::TYPE_RVC,['caller_id'=>config('telephony.default_caller_id')],ProcessRvcCallJob::class);}
+    public function dtmf(DtmfCallbackRequest $request){if($request->filled('callback_extension')&&!Extension::where('extension',$request->input('callback_extension'))->where('is_active',true)->exists()){throw ValidationException::withMessages(['callback_extension'=>['The callback extension is not configured or active.']]);}return $this->accept($request,CallRequest::TYPE_DTMF,['caller_id'=>config('telephony.default_caller_id'),'expected_user_input'=>$request->input('user_input','1'),'callback_extension'=>$request->input('callback_extension'),'callback_status'=>'not_attempted','max_retry'=>(int)$request->input('can_retry',0)],ProcessDtmfCallbackJob::class);}
 
     public function show($uuid)
     {

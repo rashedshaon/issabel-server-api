@@ -3,6 +3,8 @@
 
 [issabel-api-outbound]
 exten => _X.,1,NoOp(Issabel Server API outbound ${API_REQUEST_UUID})
+ same => n,Set(CALLERID(num)=${CALLER_ID})
+ same => n,Set(CALLERID(name)=${CALLER_ID})
  same => n,UserEvent(IssabelApiCallStarted,RequestUUID:${API_REQUEST_UUID},ExternalId:${EXTERNAL_ID},CallType:${CALL_TYPE},Uniqueid:${UNIQUEID},Linkedid:${CHANNEL(linkedid)},PhoneNumber:${PHONE_NUMBER},Extension:${SOURCE_EXTENSION},Duration:0,Result:started,RetryCount:0,ReceivedInput:)
  ; Replace SIP with the verified local trunk/dial technology if required.
  same => n,Dial(SIP/${EXTEN},${DESTINATION_ANSWER_TIMEOUT},g)

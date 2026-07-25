@@ -20,6 +20,7 @@ class AmiActionBuilder
             $context = $this->safeIdentifier(config('telephony.blast_context'));
             return ['Action'=>'Originate','ActionID'=>$actionId,'Channel'=>'SIP/'.$peer.'/ag-'.$call->extension.'-'.$call->phone_number,'Context'=>$context,'Exten'=>'bl-'.$call->caller_id.'-'.$call->phone_number,'Priority'=>'1','Async'=>'true','Variable'=>$variables];
         }
+        $this->assertDigits($call->caller_id, 1, 32, 'caller ID');
         $context = $call->type === CallRequest::TYPE_RVC ? 'issabel-api-rvc' : 'issabel-api-dtmf';
         return ['Action'=>'Originate','ActionID'=>$actionId,'Channel'=>'Local/'.$call->phone_number.'@issabel-api-outbound/n','Context'=>$context,'Exten'=>'s','Priority'=>'1','Async'=>'true','Variable'=>$variables];
     }

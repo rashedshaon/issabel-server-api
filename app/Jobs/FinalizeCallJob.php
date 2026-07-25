@@ -24,7 +24,7 @@ class FinalizeCallJob implements ShouldQueue
         if(!in_array($call->status,CallRequest::FINAL_STATUSES,true)){
             $result=isset($this->event['Result'])?strtolower($this->event['Result']):'';
             $eventName=isset($this->event['UserEvent'])?$this->event['UserEvent']:(isset($this->event['Event'])?$this->event['Event']:'');
-            if($eventName==='Hangup'&&!$call->answered_at){$result='no_answer';}
+            if($eventName==='Hangup'&&!$call->answered_at){$result=$call->failure_reason?:'no_answer';}
             if($eventName==='OriginateResponse'&&strcasecmp(isset($this->event['Response'])?$this->event['Response']:'','Failure')===0){$result='failed';}
             $status=$this->status($result,$eventName);
             $call->finish($status,[
@@ -40,7 +40,7 @@ class FinalizeCallJob implements ShouldQueue
 
     private function status($result,$event)
     {
-        if($event==='IssabelApiCallFailed'){return 'failed';}
+        if($event==='IssabelApiCallFailed'||in_array(strtoupper($result),['BUSY','CONGESTION','CHANUNAVAIL','DONTCALL','TORTURE','INVALIDARGS'],true)){return 'failed';}
         if(in_array($result,['no_input','invalid_input','no_answer','cancelled','failed'],true)){return $result;}
         return 'completed';
     }

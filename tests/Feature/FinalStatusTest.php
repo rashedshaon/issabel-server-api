@@ -47,4 +47,18 @@ class FinalStatusTest extends TestCase
         $this->assertSame('invalid_input',$call2->fresh()->status);
         $this->assertSame(2,$call2->fresh()->retry_count);
     }
+
+    public function test_congestion_on_an_unanswered_hangup_is_finalized_as_failed()
+    {
+        $dispatcher=Mockery::mock(WebhookDispatcher::class);
+        $dispatcher->shouldReceive('dispatch')->once();
+        $call=$this->makeCall('rvc');
+        $call->update(['status'=>'destination_ringing','failure_reason'=>'CONGESTION']);
+
+        (new FinalizeCallJob($call->id,['Event'=>'Hangup','Cause-txt'=>'Call Rejected']))->handle($dispatcher);
+
+        $this->assertSame('failed',$call->fresh()->status);
+        $this->assertSame('CONGESTION',$call->fresh()->failure_reason);
+        $this->assertSame('Call Rejected',$call->fresh()->hangup_cause);
+    }
 }

@@ -25,6 +25,7 @@ class AmiEventListener
         if (in_array($name,['Newstate','Newchannel'],true) && strcasecmp(isset($event['ChannelStateDesc'])?$event['ChannelStateDesc']:'','Ringing')===0) { $updates['status']=$call->type===CallRequest::TYPE_CLICK?'extension_ringing':'destination_ringing'; }
         if ($name === 'Newstate' && strcasecmp(isset($event['ChannelStateDesc'])?$event['ChannelStateDesc']:'','Up')===0) { $updates['status']=$call->type===CallRequest::TYPE_CLICK?'extension_answered':'answered';$updates['answered_at']=$call->answered_at?:now(); }
         if (in_array($name,['DialBegin','Dial'],true)) { $updates['status']=$call->type===CallRequest::TYPE_CLICK&&$call->answered_at?'destination_ringing':$updates['status']??'destination_ringing'; }
+        if ($name==='DialEnd'&&!empty($event['DialStatus'])&&strcasecmp($event['DialStatus'],'ANSWER')!==0) { $updates['failure_reason']=strtoupper($event['DialStatus']); }
         if (in_array($name,['BridgeEnter','Bridge'],true)) { $updates['status']='answered';$updates['answered_at']=$call->answered_at?:now(); }
         if (in_array($name,['DTMFEnd','DTMF'],true) && !empty($event['Digit'])) { $updates['status']='input_received';$updates['received_user_input']=$event['Digit']; }
         $call->update($updates);
