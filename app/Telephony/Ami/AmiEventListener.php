@@ -10,8 +10,10 @@ class AmiEventListener
 {
     public function process(array $event)
     {
+        $rawEvent = $event;
+        $event = $this->scalarized($event);
         $call = $this->findCall($event);
-        CallEvent::create(['call_request_id'=>$call ? $call->id : null,'event_name'=>isset($event['UserEvent']) ? $event['UserEvent'] : (isset($event['Event']) ? $event['Event'] : 'Unknown'),'action_id'=>isset($event['ActionID']) ? $event['ActionID'] : null,'uniqueid'=>isset($event['Uniqueid']) ? $event['Uniqueid'] : null,'linkedid'=>isset($event['Linkedid']) ? $event['Linkedid'] : null,'payload'=>json_encode($this->sanitized($event)),'occurred_at'=>now()]);
+        CallEvent::create(['call_request_id'=>$call ? $call->id : null,'event_name'=>isset($event['UserEvent']) ? $event['UserEvent'] : (isset($event['Event']) ? $event['Event'] : 'Unknown'),'action_id'=>isset($event['ActionID']) ? $event['ActionID'] : null,'uniqueid'=>isset($event['Uniqueid']) ? $event['Uniqueid'] : null,'linkedid'=>isset($event['Linkedid']) ? $event['Linkedid'] : null,'payload'=>json_encode($this->sanitized($rawEvent)),'occurred_at'=>now()]);
         if (!$call) { return; }
         $updates = array_filter(['asterisk_uniqueid'=>isset($event['Uniqueid']) ? $event['Uniqueid'] : null,'asterisk_linkedid'=>isset($event['Linkedid']) ? $event['Linkedid'] : null], function($value){return $value !== null;});
         $name = isset($event['UserEvent']) ? $event['UserEvent'] : (isset($event['Event']) ? $event['Event'] : '');
@@ -35,5 +37,6 @@ class AmiEventListener
         foreach (['ActionID'=>'ami_action_id','Linkedid'=>'asterisk_linkedid','Uniqueid'=>'asterisk_uniqueid'] as $key=>$column) { if (!empty($event[$key]) && ($call=CallRequest::where($column,$event[$key])->first())) { return $call; } }
         return null;
     }
+    private function scalarized(array $event) { foreach($event as $key=>$value){if(is_array($value)){$event[$key]=count($value)?reset($value):null;}elseif(!is_scalar($value)&&$value!==null){$event[$key]=null;}}return $event; }
     private function sanitized(array $event) { unset($event['Secret'], $event['Password'], $event['Authorization']); return $event; }
 }
