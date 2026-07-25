@@ -26,15 +26,18 @@ class AudioDownloadService
             if($status<200||$status>=300){throw new InvalidArgumentException('Audio download returned HTTP '.$status.'.');}
             $declared=(int)$response->getHeaderLine('Content-Length'); if($declared>$max){throw new InvalidArgumentException('Audio download exceeds the maximum size.');}
             $bytes=(string)$response->getBody(); if(strlen($bytes)>$max){throw new InvalidArgumentException('Audio download exceeds the maximum size.');}
-            $sha=hash('sha256',$bytes); $existing=AudioAsset::where('sha256',$sha)->where('status','ready')->first(); if($existing){$existing->update(['last_used_at'=>now()]);return $existing;}
-            $uuid=(string)Str::uuid(); $relative='telephony/source/'.$uuid.'.bin'; Storage::disk('local')->put($relative,$bytes); $path=Storage::disk('local')->path($relative);
+            $sha=hash('sha256',$bytes); $existing=AudioAsset::where('sha256',$sha)->first();
+            if($existing&&($existing->status==='ready'||($existing->source_path&&Storage::disk('local')->exists($existing->source_path)))){$existing->update(['last_used_at'=>now()]);return $existing;}
+            $uuid=$existing?$existing->uuid:(string)Str::uuid(); $relative='telephony/source/'.$uuid.'.bin'; Storage::disk('local')->put($relative,$bytes); $path=Storage::disk('local')->path($relative);
             try{
                 $mime=$this->validator->validate($path,$current);
                 $typedRelative='telephony/source/'.$uuid.'.'.$this->validator->audioTypeForMime($mime);
                 if(!Storage::disk('local')->move($relative,$typedRelative)){throw new \RuntimeException('Unable to store the downloaded audio with its detected type.');}
                 $relative=$typedRelative;
             }catch(\Throwable $e){Storage::disk('local')->delete($relative);throw $e;}
-            return AudioAsset::create(['uuid'=>$uuid,'source_url'=>$url,'sha256'=>$sha,'source_path'=>$relative,'mime_type'=>$mime,'size_bytes'=>strlen($bytes),'status'=>'downloaded','last_used_at'=>now()]);
+            $attributes=['source_url'=>$url,'sha256'=>$sha,'source_path'=>$relative,'converted_path'=>null,'asterisk_name'=>null,'mime_type'=>$mime,'size_bytes'=>strlen($bytes),'status'=>'downloaded','failure_reason'=>null,'last_used_at'=>now()];
+            if($existing){$existing->update($attributes);return $existing->fresh();}
+            return AudioAsset::create(array_merge(['uuid'=>$uuid],$attributes));
         }
         throw new InvalidArgumentException('Too many audio redirects.');
     }
