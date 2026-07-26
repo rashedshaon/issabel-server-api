@@ -63,6 +63,16 @@ class CallApiTest extends TestCase
         Queue::assertPushed(ProcessDtmfCallbackJob::class);
     }
 
+    public function test_rvc_and_dtmf_accept_an_optional_caller_id()
+    {
+        $this->auth()->postJson('/api/v1/calls/rvc',['id'=>'RVC-CALLER-ID','phone_number'=>'01700000000','caller_id'=>'8801811111111','audio_url'=>'https://example.com/a.mp3'])->assertStatus(202);
+        $this->auth()->postJson('/api/v1/calls/dtmf-callback',['id'=>'CSAT-CALLER-ID','phone_number'=>'01700000000','caller_id'=>'8801822222222','audio_url'=>'https://example.com/a.mp3'])->assertStatus(202);
+
+        $this->assertDatabaseHas('call_requests',['external_id'=>'RVC-CALLER-ID','caller_id'=>'8801811111111']);
+        $this->assertDatabaseHas('call_requests',['external_id'=>'CSAT-CALLER-ID','caller_id'=>'8801822222222']);
+        $this->auth()->postJson('/api/v1/calls/rvc',['id'=>'RVC-BAD-CALLER-ID','phone_number'=>'01700000000','caller_id'=>'not-a-number','audio_url'=>'https://example.com/a.mp3'])->assertStatus(422)->assertJsonValidationErrors(['caller_id']);
+    }
+
     public function test_status_is_scoped_to_authenticated_client()
     {
         $call=CallRequest::first();

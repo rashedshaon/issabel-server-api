@@ -26,8 +26,8 @@ Queues are `telephony`, `audio`, `webhooks`, and `default`. Audio moves through 
 All `/api/v1` endpoints require `Authorization: Bearer TOKEN`.
 
 - `POST /api/v1/calls/click-to-call`: supports `extension` and legacy `extesion`; validates an active extension and caller-ID mapping, then uses the fixed `legacy_blast` AMI structure: `SIP/BLAST/ag-{extension}-{phone}` into `FOR-BLAST`, extension `bl-{caller_id}-{phone}`.
-- `POST /api/v1/calls/rvc`: securely downloads/validates/converts audio, calls the destination, plays audio after answer, and finalizes by AMI UserEvent.
-- `POST /api/v1/calls/dtmf-callback`: supports `callback_extension` and legacy `callback_extesion`; captures one digit, enforces the input timeout, applies `can_retry`, and optionally dials the callback extension.
+- `POST /api/v1/calls/rvc`: accepts an optional numeric `caller_id` (1-32 digits), falling back to the configured default; securely downloads/validates/converts audio, calls the destination, plays audio after answer, and finalizes by AMI UserEvent.
+- `POST /api/v1/calls/dtmf-callback`: accepts an optional numeric `caller_id` (1-32 digits), falling back to the configured default; supports `callback_extension` and legacy `callback_extesion`, captures one digit, enforces the input timeout, applies `can_retry`, and optionally dials the callback extension.
 - `GET /api/v1/calls/{request_uuid}` and `GET /api/v1/calls/external/{type}/{id}` return client-scoped status.
 - `GET /health` exposes only basic application/database status.
 
